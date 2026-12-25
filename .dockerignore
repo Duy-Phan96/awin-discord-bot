@@ -1,0 +1,5 @@
+*
+!awin_bot/
+!pyproject.toml
+!README.md
+**/__pycache__/

@@ -1,0 +1,42 @@
+# Used by scripts/awin-bot.sh, which sets the project, image and restart rule.
+services:
+  bot:
+    image: awin-affiliate-bot:${INSTANCE:?}
+    user: ${BOT_USER:?}
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/awin.sqlite
+      BACKUP_FOLDER: /backups
+      AWIN_EXCLUDED_PARTNERS: ${AWIN_EXCLUDED_PARTNERS:-}
+      AWIN_ENGLISH_PARTNERS: ${AWIN_ENGLISH_PARTNERS:-}
+    volumes:
+      - ./data:/data:rw,Z
+      - ./backups:/backups:rw,Z
+    restart: ${RESTART:?}
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    stop_grace_period: 20s
+    pids_limit: 64
+    # The same value for both, so the bot never uses swap.
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: "0.5"
+    healthcheck:
+      # The bot touches this file every 30 seconds while it is connected to Discord.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/awin-bot-alive -mmin -5)\""]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    labels:
+      traefik.enable: "false"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
