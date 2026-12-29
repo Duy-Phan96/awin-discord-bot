@@ -174,3 +174,8 @@ class TextChannel(discord.TextChannel):
         return discord.Permissions(
             view_channel=True, send_messages=not self.locked, embed_links=not self.locked
         )
+
+
+def headline_of(panel):
+    """The benefit line of the previewed post."""
+    return panel.embeds[0].description.split("\n")[1].removeprefix("## ")

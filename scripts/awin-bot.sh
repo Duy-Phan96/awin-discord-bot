@@ -148,7 +148,7 @@ cmd_setup() {
   if [[ "$answer" == [nN]* ]]; then write_config; fi
   # View Channel, Send Messages and Embed Links.
   say "Öffne diesen Link im Browser und füge den Bot zum Discord-Server hinzu:"
-  echo "https://discord.com/oauth2/authorize?client_id=$(application_id "$(env_value "$ENV_FILE" DISCORD_TOKEN)")&guild_id=$(env_value "$ENV_FILE" DISCORD_GUILD_ID)&disable_guild_select=true&integration_type=0&scope=bot+applications.commands&permissions=19456"
+  echo "https://discord.com/oauth2/authorize?client_id=$(application_id "$(env_value "$ENV_FILE" DISCORD_TOKEN)")&guild_id=$(env_value "$ENV_FILE" DISCORD_GUILD_ID)&disable_guild_select=true&integration_type=0&scope=bot+applications.commands&permissions=52224"
   read -r -p "Ist der Bot auf dem Server? Dann Enter drücken. " answer || die "Eingabe abgebrochen."
   deploy main
 }

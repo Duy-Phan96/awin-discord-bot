@@ -10,6 +10,7 @@ from typing import Any
 import discord
 from discord import ui
 
+from .channels import image_files
 from .database import Database
 from .offer_service import OfferService
 from .posting import PostingService
@@ -55,6 +56,7 @@ class Panel(ui.View):
         self.services = services
         self.content = ""
         self.embeds: list[discord.Embed] = []
+        self.files: list[discord.File] = []
 
     async def load(self, interaction: discord.Interaction) -> None:
         """Set the content and add the controls."""
@@ -83,8 +85,11 @@ class Panel(ui.View):
         item.callback = callback
         self.add_item(item)
 
-    def link(self, label: str, url: str, *, row: int | None = None) -> None:
-        self.add_item(ui.Button(label=label, url=url, row=row))
+    def show_offer(self, rendered: dict[str, Any]) -> None:
+        """Show an offer as it will look in the channel."""
+        self.embeds = [discord.Embed.from_dict(rendered["embed"])]
+        self.files = image_files(rendered)
+        self.add_item(ui.Button(**rendered["button"], row=0))
 
     def select(
         self,
@@ -124,7 +129,7 @@ async def show(interaction: discord.Interaction, panel: Panel) -> None:
         await interaction.response.defer()
     await panel.load(interaction)
     await interaction.edit_original_response(
-        content=panel.content[:2000], embeds=panel.embeds, attachments=[], view=panel
+        content=panel.content[:2000], embeds=panel.embeds, attachments=panel.files, view=panel
     )
 
 
@@ -145,10 +150,6 @@ def clean(text: str, limit: int) -> str:
     text = " ".join(text.split())
     short = text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
     return discord.utils.escape_markdown(short)
-
-
-def offer_embed(rendered: dict[str, Any]) -> discord.Embed:
-    return discord.Embed.from_dict(rendered["embed"])
 
 
 class FormModal(ui.Modal):

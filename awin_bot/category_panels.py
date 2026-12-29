@@ -28,12 +28,10 @@ from .panels import (
     Panel,
     Services,
     clean,
-    offer_embed,
     show,
 )
 from .posting import ChannelUnavailableError
 from .presets import COUPON_CATEGORY, COUPON_CHANNEL
-from .rendering import render_offer
 
 MAX_FILE_BYTES = 256 * 1024
 HISTORY_ENTRIES = 10
@@ -635,7 +633,7 @@ class PreviewPanel(Panel):
             lines.append(f"**No post right now:** {text}.")
         else:
             self.offer_id = choice.offer.id
-            rendered = render_offer(choice.offer)
+            rendered = await self.services.posting.render(choice.offer)
             lines.append(
                 f"-# Preview of the next post in <#{category.channel_id}>."
                 f" Offers waiting: {choice.available}."
@@ -648,8 +646,7 @@ class PreviewPanel(Panel):
             )
         if choice.offer is not None:
             lines.append(rendered["content"])
-            self.embeds = [offer_embed(rendered)]
-            self.link(**rendered["button"], row=0)
+            self.show_offer(rendered)
         self.content = "\n".join(lines)
         if not category.enabled:
             self.button(

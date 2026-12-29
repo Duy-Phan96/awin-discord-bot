@@ -8,11 +8,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
+from .banner import BannerMaker
 from .categories import Category, parse_file, parse_settings
 from .database import Database
 from .offer_service import is_stale
 from .offers import Offer
-from .rendering import render_offer
+from .rendering import BANNER_NAME, render_offer
 from .selection import Choice, choose_offer
 
 # If nothing could be posted, the category looks again after this time at the latest.
@@ -60,9 +61,22 @@ class PostingService:
     and reserving an offer, therefore cannot be interrupted by another run.
     """
 
-    def __init__(self, database: Database, sender: Sender) -> None:
+    def __init__(
+        self, database: Database, sender: Sender, banners: BannerMaker | None = None
+    ) -> None:
         self._db = database
         self._sender = sender
+        self._banners = banners
+
+    async def render(self, offer: Offer) -> dict[str, Any]:
+        """Build the message with its picture. Without a picture the post still works."""
+        banner = await self._banners.create(offer) if self._banners else None
+        if banner is None:
+            return render_offer(offer)
+        rendered = render_offer(offer, color=banner.color)
+        rendered["embed"]["image"] = {"url": f"attachment://{BANNER_NAME}"}
+        rendered["image"] = banner.png
+        return rendered
 
     def get(self, guild_id: int, category_id: str) -> Category:
         category = self._db.category(guild_id, category_id)
@@ -198,7 +212,7 @@ class PostingService:
 
         try:
             message_id = await self._sender.send(
-                category.channel_id, render_offer(offer), nonce=f"awin-{post_id}"
+                category.channel_id, await self.render(offer), nonce=f"awin-{post_id}"
             )
         except ChannelUnavailableError:
             self._db.release_post(post_id)

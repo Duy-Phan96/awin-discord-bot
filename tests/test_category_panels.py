@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import discord
 import pytest
-from discord_fakes import GUILD, Attachment, Guild, User
+from discord_fakes import GUILD, Attachment, Guild, User, headline_of
 from test_panels import Awin, live, setup
 from test_posting import Sender
 
@@ -65,7 +65,7 @@ def test_from_a_new_category_to_automatic_posts():
 
         await user.press("Preview")
         assert "Anzeige · Ad" in user.text
-        previewed = user.panel.embeds[0].title
+        previewed = headline_of(user.panel)
         assert sender.sent == []
         await user.press("Start")
         assert "▶️ Active" in user.text

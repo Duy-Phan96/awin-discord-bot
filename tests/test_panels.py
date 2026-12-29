@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import discord
 import pytest
-from discord_fakes import GUILD, User
+from discord_fakes import GUILD, User, headline_of
 from test_offers import TOKEN, row
 
 from awin_bot.__main__ import main
@@ -78,7 +78,7 @@ def test_connect_browse_and_preview():
 
         await user.choose("Preview an offer", "9")
         assert "Anzeige · Ad" in user.text
-        assert user.panel.embeds[0].title == "Offer 9"
+        assert headline_of(user.panel) == "Offer 9"
         await user.press("Back")
         assert "page 2 of 2" in user.text
         await user.press("Vouchers only")

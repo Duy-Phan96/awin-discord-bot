@@ -11,6 +11,7 @@ from discord import app_commands
 
 from .awin_api import AwinClient
 from .backup import DailyBackup
+from .banner import BannerMaker
 from .channels import DiscordSender
 from .config import Config
 from .database import Database
@@ -45,7 +46,11 @@ class AwinBot(discord.Client):
         self.database = Database(self.config.database_path, backup_folder=self.config.backup_folder)
         client = AwinClient(HttpClient(self.http_session))
         offers = OfferService(self.database, client, self.config.awin_token)
-        posting = PostingService(self.database, DiscordSender(self, self.config.guild_id))
+        posting = PostingService(
+            self.database,
+            DiscordSender(self, self.config.guild_id),
+            BannerMaker(self.http_session),
+        )
         coupons = coupon_file(
             excluded=self.config.excluded_partners, english=self.config.english_partners
         )
