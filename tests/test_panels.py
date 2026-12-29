@@ -77,7 +77,7 @@ def test_connect_browse_and_preview():
         assert "page 2 of 2" in user.text
 
         await user.choose("Preview an offer", "9")
-        assert "Ad · Affiliate link" in user.text
+        assert "Anzeige · Ad" in user.text
         assert user.panel.embeds[0].title == "Offer 9"
         await user.press("Back")
         assert "page 2 of 2" in user.text
