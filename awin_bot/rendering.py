@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
-from .offers import Offer
+from .offers import Offer, OfferType
 
 # German media authorities accept "Anzeige" or "Werbung" as a label, but not "ad" alone.
 DISCLOSURE = "Anzeige · Ad"
@@ -13,8 +14,27 @@ _MAX_DESCRIPTION = 1500
 _MAX_TERMS = 1000
 
 
+_WHOLE_SHOP = re.compile(r"\b(?:site|store)-?wide\b", re.IGNORECASE)
+_ALL_ORDERS = re.compile(r"\ball orders\s*(?:[.,;!]|$)", re.IGNORECASE | re.MULTILINE)
+_EXCEPTION = re.compile(
+    r"\b(?:exclud\w+|exclusions?|except\w*|not valid|not applicable|selected)\b", re.IGNORECASE
+)
+
+
 def _shorten(value: str, limit: int) -> str:
     return value if len(value) <= limit else value[: limit - 1].rstrip() + "…"
+
+
+def _applies_to(offer: Offer) -> str:
+    """Say what a voucher covers. Awin has no field for it, only the shop's own texts."""
+    texts = "\n".join(filter(None, (offer.title, offer.description, offer.terms)))
+    if not _EXCEPTION.search(texts):
+        if _WHOLE_SHOP.search(texts):
+            return "The whole shop"
+        if _ALL_ORDERS.search(texts):
+            return "All orders"
+    shop = _shorten(offer.advertiser_name or "this shop", _MAX_TITLE)
+    return f"Purchases at {shop}. The shop's terms decide which products count."
 
 
 def render_offer(offer: Offer) -> dict[str, Any]:
@@ -36,6 +56,8 @@ def render_offer(offer: Offer) -> dict[str, Any]:
                 "inline": True,
             }
         )
+    if offer.type is OfferType.VOUCHER:
+        fields.append({"name": "Applies to", "value": _applies_to(offer), "inline": False})
     if offer.terms:
         fields.append(
             {"name": "Terms", "value": _shorten(offer.terms, _MAX_TERMS), "inline": False}
