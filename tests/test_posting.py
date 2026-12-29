@@ -30,7 +30,9 @@ class Sender:
         await asyncio.sleep(0)
         if self.error:
             raise self.error
-        self.sent.append((channel_id, rendered["embed"]["title"]))
+        self.sent.append(
+            (channel_id, rendered["embed"]["description"].split("\n")[1].removeprefix("## "))
+        )
         self.nonces.append(nonce)
         return 1000 + len(self.sent)
 

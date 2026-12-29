@@ -11,8 +11,7 @@ from .awin_api import AwinAccount
 from .category_panels import CategoriesPanel
 from .offer_service import is_stale, live_offers
 from .offers import Offer
-from .panels import MAX_OPTIONS, Callback, Panel, Services, clean, offer_embed, show
-from .rendering import render_offer
+from .panels import MAX_OPTIONS, Callback, Panel, Services, clean, show
 
 OFFERS_PER_PAGE = 10
 
@@ -177,10 +176,9 @@ class OfferPreviewPanel(Panel):
         offer = next((item for item in offers if item.id == self.offer_id), None)
         if offer is None:
             raise ValueError("This offer is no longer available.")
-        rendered = render_offer(offer)
+        rendered = await self.services.posting.render(offer)
         self.content = f"-# Preview, nothing was posted.\n{rendered['content']}"
-        self.embeds = [offer_embed(rendered)]
-        self.link(**rendered["button"])
+        self.show_offer(rendered)
         self.button("Back", self.back._at(self.back.page))
 
 

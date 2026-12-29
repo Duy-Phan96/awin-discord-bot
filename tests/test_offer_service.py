@@ -10,7 +10,7 @@ from awin_bot.database import Database
 from awin_bot.http import HttpResponse
 from awin_bot.offer_service import MAX_AGE_SECONDS, OfferService, is_stale, live_offers
 from awin_bot.offers import parse_offer
-from awin_bot.rendering import render_offer
+from awin_bot.rendering import DEFAULT_COLOR, render_offer
 
 GUILD = 1
 
@@ -141,19 +141,22 @@ def test_post_shows_the_disclosure_and_only_awin_values():
         " You pay nothing extra."
     )
     assert post["embed"] == {
-        "title": "10% off controllers",
-        "description": "All controllers",
-        "author": {"name": "Pixel Shop"},
+        "description": "# Pixel Shop\n## 10% off controllers\nAll controllers",
+        "color": DEFAULT_COLOR,
         "fields": [
-            {"name": "Code", "value": "`PIXEL10`", "inline": True},
-            {"name": "Valid until", "value": "<t:1798761599:f>", "inline": True},
-            {"name": "Available in", "value": "DE", "inline": True},
+            {"name": "🎟️ Code", "value": "`PIXEL10`", "inline": True},
             {
-                "name": "Applies to",
+                "name": "⏳ Valid until",
+                "value": "<t:1798761599:f>\n<t:1798761599:R>",
+                "inline": True,
+            },
+            {"name": "🌍 Available in", "value": "DE", "inline": True},
+            {
+                "name": "🛒 Applies to",
                 "value": "Purchases at Pixel Shop. The shop's terms decide which products count.",
                 "inline": False,
             },
-            {"name": "Terms", "value": "Once per customer", "inline": False},
+            {"name": "📄 Terms", "value": "Once per customer", "inline": False},
         ],
     }
     assert post["button"]["url"].startswith("https://www.awin1.com/")
@@ -176,12 +179,12 @@ NEUTRAL = "Purchases at Pixel Shop. The shop's terms decide which products count
 )
 def test_voucher_says_what_it_applies_to_without_guessing(changes, expected):
     fields = render_offer(parse_offer(row(1, **changes)))["embed"]["fields"]
-    assert {"name": "Applies to", "value": expected, "inline": False} in fields
+    assert {"name": "🛒 Applies to", "value": expected, "inline": False} in fields
 
 
 def test_promotion_has_no_applies_to_line():
     fields = render_offer(parse_offer(row(1, type="promotion")))["embed"]["fields"]
-    assert "Applies to" not in [field["name"] for field in fields]
+    assert "🛒 Applies to" not in [field["name"] for field in fields]
 
 
 def test_database_of_a_newer_version_is_refused(tmp_path):
@@ -192,3 +195,10 @@ def test_database_of_a_newer_version_is_refused(tmp_path):
 
     with pytest.raises(RuntimeError, match="newer"):
         Database(str(path))
+
+
+def test_post_leads_with_the_benefit_even_if_the_title_hides_it():
+    offer = parse_offer(row(1, title="Daily", description="10% off storewide", terms=None))
+    assert render_offer(offer)["embed"]["description"] == (
+        "# Pixel Shop\n## 10% off storewide\nDaily"
+    )

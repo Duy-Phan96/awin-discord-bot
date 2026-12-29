@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import re
 from collections.abc import Mapping
 from typing import Any
@@ -8,6 +9,7 @@ import discord
 from discord import ui
 
 from .posting import ChannelUnavailableError
+from .rendering import BANNER_NAME
 
 _REQUIRED = {
     "view_channel": "View Channel",
@@ -55,6 +57,11 @@ async def find_or_create_channel(guild: discord.Guild, name: str) -> int | None:
         return None
 
 
+def image_files(rendered: Mapping[str, Any]) -> list[discord.File]:
+    image = rendered.get("image")
+    return [discord.File(io.BytesIO(image), BANNER_NAME)] if image else []
+
+
 class DiscordSender:
     def __init__(self, client: discord.Client, guild_id: int) -> None:
         self._client = client
@@ -65,6 +72,10 @@ class DiscordSender:
 
     async def send(self, channel_id: int, rendered: Mapping[str, Any], *, nonce: str) -> int:
         channel = require_post_channel(self._client.get_guild(self._guild_id), channel_id)
+        if rendered.get("image") and not channel.permissions_for(channel.guild.me).attach_files:
+            # The picture is an extra. The offer itself is worth posting without it.
+            embed = {key: value for key, value in rendered["embed"].items() if key != "image"}
+            rendered = {**rendered, "embed": embed, "image": None}
         view = ui.View(timeout=None)
         view.add_item(ui.Button(**rendered["button"]))
         try:
@@ -72,6 +83,7 @@ class DiscordSender:
             message = await channel.send(
                 rendered["content"],
                 embed=discord.Embed.from_dict(rendered["embed"]),
+                files=image_files(rendered),
                 view=view,
                 nonce=nonce,
                 allowed_mentions=discord.AllowedMentions.none(),

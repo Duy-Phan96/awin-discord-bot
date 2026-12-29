@@ -19,6 +19,8 @@ A category posts offers of chosen partners in one channel.
 
 A voucher post says what the voucher applies to: the whole shop or all orders when the shop's own text says so without exceptions, otherwise a neutral pointer to the shop's terms. Awin has no product field.
 
+Each post has a picture that the bot draws itself: the shop's logo, which Awin supplies, and the benefit on a background in the colour of the logo. The logo is only scaled, because partners do not allow edited logos. Without a logo, or with a black and white one, the picture uses the bot's own colour. Without the **Attach Files** permission the post goes out without the picture. The font is Montserrat (`awin_bot/fonts/OFL.txt`).
+
 The bot never posts an expired offer. It does not repeat an offer in a category or in a channel. The same title and code under a new id counts as a repeat for 90 days. If Discord does not confirm a post, the offer is skipped instead of sent again. After a restart the bot continues where it stopped.
 
 **Partners > Add new partners automatically** adds every partner that joins later. Partners you remove stay out.
