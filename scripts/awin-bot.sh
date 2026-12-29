@@ -5,7 +5,7 @@ set -euo pipefail
 
 BASE="${BASE:-/opt/awin-affiliate-bot}"
 REPO="$BASE/repo"
-# Optional settings of this server: OTHER_ENV_FILES, WAIT_FOR_REPO, AWIN_EXCLUDED_PARTNERS and
+# Optional settings of this server: OTHER_ENV_FILES, AWIN_EXCLUDED_PARTNERS and
 # AWIN_ENGLISH_PARTNERS. They stay out of the repository. See docs/SERVER.md.
 if [[ -f "$BASE/local.conf" ]]; then
   # shellcheck source=/dev/null
@@ -13,11 +13,10 @@ if [[ -f "$BASE/local.conf" ]]; then
 fi
 # Env files of other bots. Two running bots must never share a Discord token.
 OTHER_ENV_FILES="${OTHER_ENV_FILES:-}"
-# A public GitHub repository, such as owner/name, whose running workflows delay a build here.
-WAIT_FOR_REPO="${WAIT_FOR_REPO:-}"
 export AWIN_EXCLUDED_PARTNERS="${AWIN_EXCLUDED_PARTNERS:-}" AWIN_ENGLISH_PARTNERS="${AWIN_ENGLISH_PARTNERS:-}"
 BOT_ACCOUNT="${BOT_ACCOUNT:-awin-bot}"
-MIN_FREE_MB=700
+# GitHub builds an image for every pushed commit, see .github/workflows/tests.yml.
+IMAGE="${IMAGE:-ghcr.io/duy-phan96/awin-discord-bot}"
 INSTALLED="${INSTALLED:-/usr/local/bin/awin-bot}"
 
 say() { printf '\n%s\n' "$*"; }
@@ -103,43 +102,20 @@ write_config() {
   mv "$ENV_FILE.new" "$ENV_FILE"
 }
 
-# Asks GitHub whether a workflow of WAIT_FOR_REPO runs, because it may deploy to this server.
-# Tests count too, which only means a short wait.
-check_release() {
-  local running answer page="https://github.com/$WAIT_FOR_REPO/actions"
-  [[ -n "$WAIT_FOR_REPO" ]] || return 0
-  running="$(curl -fsS --max-time 10 "https://api.github.com/repos/$WAIT_FOR_REPO/actions/runs?status=in_progress&per_page=1" 2>/dev/null \
-    | sed -n 's/^.*"total_count": *\([0-9][0-9]*\).*$/\1/p' | head -n 1)" || running=""
-  if [[ "$running" == 0 ]]; then return; fi
-  if [[ -n "$running" ]]; then
-    die "Bei $WAIT_FOR_REPO läuft gerade ein Release oder ein Test. Nichts wurde geändert. Bitte in ein paar Minuten nochmal starten. Stand: $page"
-  fi
-  say "GitHub hat nicht geantwortet. Bitte selbst nachsehen: $page"
-  read -r -p "Dreht sich dort bei einem Eintrag ein gelber Kreis? [j/N] " answer || die "Eingabe abgebrochen."
-  if [[ "$answer" == [jJyY]* ]]; then die "Dann bitte warten, bis er grün ist. Nichts wurde geändert."; fi
-}
-
-# Other services run on the same server, so only one at a time and with enough free memory.
-before_build() {
-  local free
-  exec 9> "$BASE/build.lock"
-  flock -n 9 || die "Es läuft schon ein Update des Awin-Bots. Bitte warten, bis es fertig ist."
-  free="$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo)"
-  (( free >= MIN_FREE_MB )) || die "Nur $free MB Arbeitsspeicher frei, für den Bau sollen es $MIN_FREE_MB sein. Nichts wurde geändert."
-  check_release
-}
-
 deploy() {
   local branch="$1" commit started logs
-  before_build
+  exec 9> "$BASE/update.lock"
+  flock -n 9 || die "Es läuft schon ein Update des Awin-Bots. Bitte warten, bis es fertig ist."
   check_token "$(env_value "$ENV_FILE" DISCORD_TOKEN)"
   say "Hole Stand: $branch"
   git -C "$REPO" fetch --quiet origin "$branch" || die "Branch $branch nicht gefunden oder kein GitHub-Zugang."
-  commit="$(git -C "$REPO" rev-parse --short FETCH_HEAD)"
-  say "Baue Version $commit (kann ein paar Minuten dauern)"
-  # Built from the commit itself, so no local file can get into the image.
-  git -C "$REPO" archive "$commit" | docker build --quiet -t "awin-affiliate-bot:$INSTANCE" - >/dev/null \
-    || die "Der Bau ist fehlgeschlagen. Die bisherige Version läuft unverändert weiter."
+  commit="$(git -C "$REPO" rev-parse FETCH_HEAD)"
+  say "Lade Version ${commit:0:7}"
+  docker pull --quiet "$IMAGE:$commit" >/dev/null \
+    || die "GitHub hat für Version ${commit:0:7} kein fertiges Image. Vielleicht laufen die Tests noch oder sind rot. Nichts wurde geändert, die bisherige Version läuft weiter."
+  docker tag "$IMAGE:$commit" "awin-affiliate-bot:$INSTANCE"
+  # Only this name goes away. Without it the image can be removed once it is replaced.
+  docker rmi "$IMAGE:$commit" >/dev/null || true
   git -C "$REPO" show "$commit:compose.yaml" > "$DIR/compose.yaml"
   if [[ "$branch" == main ]]; then
     # Takes effect with the next command. The new file replaces the old one in one step.
@@ -149,13 +125,13 @@ deploy() {
   fi
   started="$(date +%s)"
   compose up -d --force-recreate bot
-  printf '%s %s\n' "$branch" "$commit" > "$DIR/version"
+  printf '%s %s\n' "$branch" "${commit:0:7}" > "$DIR/version"
   for _ in $(seq 1 30); do
     logs="$(compose logs --since "$started" bot 2>/dev/null || true)"
     if [[ "$logs" == *"Bot is ready."* ]]; then
       # Replaced images would fill the disk. Only those of this bot are removed.
       docker image prune -f --filter label=app=awin-affiliate-bot >/dev/null || true
-      say "FERTIG: Der Bot ($INSTANCE) läuft mit Version $commit. Öffne in Discord /awin."
+      say "FERTIG: Der Bot ($INSTANCE) läuft mit Version ${commit:0:7}. Öffne in Discord /awin."
       return
     fi
     sleep 2

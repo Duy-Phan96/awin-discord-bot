@@ -2,7 +2,6 @@ name: Tests
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
@@ -25,3 +24,26 @@ jobs:
       - run: python -m pytest
       - run: shellcheck scripts/awin-bot.sh
       - run: docker build -t awin-affiliate-bot:ci .
+
+  # The server only downloads the image of a commit whose tests passed.
+  image:
+    needs: test
+    if: github.event_name == 'push' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/duy-phan96/awin-discord-bot:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t "$IMAGE" .
+      - name: Publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
