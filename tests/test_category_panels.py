@@ -153,6 +153,12 @@ def test_the_coupon_setup_uses_an_existing_channel_or_explains_what_is_missing()
         assert "next post in <#2>" in user.text
         assert len(user.guild.channels) == 2
 
+        # An emoji and a separator around the name do not lead to a second channel.
+        for name in ("🎟・random-coupons", "🎟️│random-coupons", "random-coupons-🎁"):
+            user, _, _ = await coupons_ready("not-random-coupons", name, may_create=True)
+            assert "next post in <#2>" in user.text
+            assert len(user.guild.channels) == 2
+
         user, _, _ = await coupons_ready("general")
         assert "may not create channels" in user.text
         await user.press("Use this channel")
@@ -371,5 +377,28 @@ def test_sender_posts_with_a_nonce_and_reports_refusals():
                 await sender.send(1, rendered, nonce="awin-3")
         finally:
             del type(guild.channels[1]).send
+
+    asyncio.run(run())
+
+
+def test_a_channel_without_permissions_is_named_and_works_after_the_fix():
+    async def run():
+        guild = Guild(["general", "🎟・random-coupons"], locked={"🎟・random-coupons"})
+        client = SimpleNamespace(get_guild=lambda _: guild)
+        awin = Awin(coupon(2, 10))
+        awin.partners = [partner(10, "Pixel Shop", "GB")]
+        user = User(setup(awin, DiscordSender(client, GUILD)), guild=guild, channel_id=1)
+        await user.open(HomePanel(user.services))
+        await user.press("Connect Awin")
+        await user.press("Categories")
+        await user.press("Set up coupon channel")
+        assert "cannot post in <#2> yet" in user.text
+        assert "Missing: **Send Messages, Embed Links**" in user.text
+        assert len(guild.channels) == 2
+
+        guild.channels[2].locked = False
+        await user.choose("Choose a channel", "2")
+        await user.press("Preview")
+        assert "next post in <#2>" in user.text
 
     asyncio.run(run())

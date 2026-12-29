@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -35,10 +36,17 @@ def require_post_channel(guild: discord.Guild | None, channel_id: int) -> discor
 
 
 async def find_or_create_channel(guild: discord.Guild, name: str) -> int | None:
-    """Return a text channel with this name. None if the bot may not create it."""
-    for channel in guild.text_channels:
-        if channel.name == name:
-            return channel.id
+    """Return a text channel with this name. None if the bot may not create it.
+
+    Decorated names count too, such as 🎟・random-coupons for random-coupons.
+    """
+    names = {channel.id: channel.name for channel in guild.text_channels}
+    for channel_id, existing in names.items():
+        if existing == name:
+            return channel_id
+    for channel_id, existing in names.items():
+        if re.sub(r"[^\w-]|_", "", existing.casefold()).strip("-") == name:
+            return channel_id
     if not guild.me.guild_permissions.manage_channels:
         return None
     try:
