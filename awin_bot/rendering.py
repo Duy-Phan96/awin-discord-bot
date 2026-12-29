@@ -4,8 +4,9 @@ from typing import Any
 
 from .offers import Offer
 
-DISCLOSURE = "Ad · Affiliate link"
-SUPPORTING_TEXT = "Using this link supports the server."
+# German media authorities accept "Anzeige" or "Werbung" as a label, but not "ad" alone.
+DISCLOSURE = "Anzeige · Ad"
+COMMISSION_TEXT = "We earn a commission if you buy through our link. You pay nothing extra."
 
 _MAX_TITLE = 256
 _MAX_DESCRIPTION = 1500
@@ -46,7 +47,7 @@ def render_offer(offer: Offer) -> dict[str, Any]:
     if offer.description and offer.description != offer.title:
         embed["description"] = _shorten(offer.description, _MAX_DESCRIPTION)
     return {
-        "content": f"**{DISCLOSURE}**\n{SUPPORTING_TEXT}",
+        "content": f"**{DISCLOSURE}** · {COMMISSION_TEXT}",
         "embed": embed,
         "button": {"label": "View offer", "url": offer.tracking_url},
     }

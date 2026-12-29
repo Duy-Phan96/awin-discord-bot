@@ -135,7 +135,10 @@ def test_post_shows_the_disclosure_and_only_awin_values():
     asyncio.run(offers.sync(GUILD))
     post = render_offer(database.offers(GUILD)[0])
 
-    assert post["content"].startswith("**Ad · Affiliate link**")
+    assert post["content"] == (
+        "**Anzeige · Ad** · We earn a commission if you buy through our link."
+        " You pay nothing extra."
+    )
     assert post["embed"] == {
         "title": "10% off controllers",
         "description": "All controllers",

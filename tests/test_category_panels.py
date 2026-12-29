@@ -64,7 +64,7 @@ def test_from_a_new_category_to_automatic_posts():
         assert "2 in use" in user.text
 
         await user.press("Preview")
-        assert "Ad · Affiliate link" in user.text
+        assert "Anzeige · Ad" in user.text
         previewed = user.panel.embeds[0].title
         assert sender.sent == []
         await user.press("Start")
@@ -357,7 +357,7 @@ def test_sender_posts_with_a_nonce_and_reports_refusals():
 
         type(guild.channels[1]).send = lambda self, content, **kwargs: send(content, **kwargs)
         rendered = {
-            "content": "Ad · Affiliate link",
+            "content": "Anzeige · Ad",
             "embed": {"title": "Offer"},
             "button": {"label": "View offer", "url": "https://www.awin1.com/x"},
         }

@@ -5,7 +5,7 @@ This repository is public. Never commit tokens, server names, addresses, e-mail 
 ## Rules
 
 - Everything the bot shows in Discord is in English.
-- Every public post shows `Ad · Affiliate link`.
+- Every public post starts with `Anzeige · Ad` and says that a purchase earns a commission. This label is the only German text in posts.
 - Show only prices, discounts and codes that Awin supplies. No scraping, nothing invented.
 - Never post an expired offer, and never repeat an offer after an unclear send.
 - The Awin and Discord tokens come from the environment. Never put them in code, logs, tests, URLs or Discord.
