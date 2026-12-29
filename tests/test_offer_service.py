@@ -9,6 +9,7 @@ from awin_bot.awin_api import AwinApiError, AwinClient
 from awin_bot.database import Database
 from awin_bot.http import HttpResponse
 from awin_bot.offer_service import MAX_AGE_SECONDS, OfferService, is_stale, live_offers
+from awin_bot.offers import parse_offer
 from awin_bot.rendering import render_offer
 
 GUILD = 1
@@ -147,10 +148,40 @@ def test_post_shows_the_disclosure_and_only_awin_values():
             {"name": "Code", "value": "`PIXEL10`", "inline": True},
             {"name": "Valid until", "value": "<t:1798761599:f>", "inline": True},
             {"name": "Available in", "value": "DE", "inline": True},
+            {
+                "name": "Applies to",
+                "value": "Purchases at Pixel Shop. The shop's terms decide which products count.",
+                "inline": False,
+            },
             {"name": "Terms", "value": "Once per customer", "inline": False},
         ],
     }
     assert post["button"]["url"].startswith("https://www.awin1.com/")
+
+
+NEUTRAL = "Purchases at Pixel Shop. The shop's terms decide which products count."
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"title": "5% OFF sitewide"}, "The whole shop"),
+        ({"title": "Sale", "terms": "10% off storewide"}, "The whole shop"),
+        ({"title": "10% off all orders"}, "All orders"),
+        ({"title": "10% off all orders over $50"}, NEUTRAL),
+        ({"title": "£4 off £20", "description": "£4 off £20"}, NEUTRAL),
+        ({"title": "10% off sitewide", "terms": "Sale items excluded"}, NEUTRAL),
+        ({"title": "Save 10%", "terms": "10% off all eSIMs. Not valid on top-ups."}, NEUTRAL),
+    ],
+)
+def test_voucher_says_what_it_applies_to_without_guessing(changes, expected):
+    fields = render_offer(parse_offer(row(1, **changes)))["embed"]["fields"]
+    assert {"name": "Applies to", "value": expected, "inline": False} in fields
+
+
+def test_promotion_has_no_applies_to_line():
+    fields = render_offer(parse_offer(row(1, type="promotion")))["embed"]["fields"]
+    assert "Applies to" not in [field["name"] for field in fields]
 
 
 def test_database_of_a_newer_version_is_refused(tmp_path):
