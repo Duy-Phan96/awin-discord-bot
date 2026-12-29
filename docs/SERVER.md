@@ -37,8 +37,6 @@ Einstellungen, die nur diesen Server betreffen, stehen in `/opt/awin-affiliate-b
 ```bash
 # .env-Dateien anderer Discord-Bots. Deren Token lehnt das Skript ab.
 OTHER_ENV_FILES="/opt/other-bot/.env"
-# Öffentliches GitHub-Repo, dessen laufende Workflows einen Bau verschieben.
-WAIT_FOR_REPO="owner/name"
 # Awin-Partner-IDs, die der Coupon-Kanal auslässt.
 AWIN_EXCLUDED_PARTNERS="1,2"
 # Partner, die Awin unter Deutschland führt, deren Angebote aber englisch sind.
@@ -55,7 +53,7 @@ awin-bot test setup
 
 Das Skript legt das Konto `awin-bot` an, fragt Server-ID, Discord-Token und Awin-Token ab, zeigt den Einladungslink und startet den Bot. Danach in Discord `/awin` öffnen.
 
-Ist `WAIT_FOR_REPO` gesetzt, prüft es vor jedem Bau bei GitHub, ob dort gerade ein Release oder Test läuft, und bricht dann ab. Antwortet GitHub nicht, fragt es nach. Es baut nie zweimal gleichzeitig und nur, wenn genug Arbeitsspeicher frei ist.
+GitHub baut nach grünen Tests für jeden Commit ein öffentliches Image. Der Server lädt es nur herunter und baut nichts selbst. Es läuft immer nur ein Update gleichzeitig.
 
 ## Bedienen
 
