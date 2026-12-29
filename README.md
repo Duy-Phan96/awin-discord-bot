@@ -21,7 +21,7 @@ The bot never posts an expired offer. It does not repeat an offer in a category 
 
 **Partners > Add new partners automatically** adds every partner that joins later. Partners you remove stay out.
 
-**Set up coupon channel** creates a category for vouchers of all partners and, if the bot has the **Manage Channels** permission, the channel `random-coupons`. `AWIN_EXCLUDED_PARTNERS` lists partners that it leaves out. Press **Start** in the preview to begin.
+**Set up coupon channel** creates a category for vouchers of all partners and, if the bot has the **Manage Channels** permission, the channel `random-coupons`. If a channel with this name exists, also with an emoji such as `🎟・random-coupons`, it is used instead. `AWIN_EXCLUDED_PARTNERS` lists partners that it leaves out. Press **Start** in the preview to begin.
 
 **Export file** saves the partners and rules as JSON. An imported category is paused.
 
